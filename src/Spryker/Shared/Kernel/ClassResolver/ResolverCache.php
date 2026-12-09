@@ -7,7 +7,6 @@
 
 namespace Spryker\Shared\Kernel\ClassResolver;
 
-use Everon\Component\Collection\Lazy;
 use Spryker\Shared\Kernel\ClassResolver\Cache\StorageInterface;
 
 /**
@@ -16,7 +15,7 @@ use Spryker\Shared\Kernel\ClassResolver\Cache\StorageInterface;
 class ResolverCache implements ResolverCacheInterface
 {
     /**
-     * @var \Everon\Component\Collection\CollectionInterface
+     * @var array<string, bool>|null
      */
     protected static $unresolvableCollection;
 
@@ -36,16 +35,12 @@ class ResolverCache implements ResolverCacheInterface
     }
 
     /**
-     * @return \Everon\Component\Collection\CollectionInterface
+     * @return array<string, bool>
      */
     protected function getUnresolvableCollection()
     {
         if (static::$unresolvableCollection === null) {
-            $callback = function () {
-                return $this->getData();
-            };
-
-            static::$unresolvableCollection = new Lazy($callback);
+            static::$unresolvableCollection = $this->getData();
         }
 
         return static::$unresolvableCollection;
@@ -58,7 +53,7 @@ class ResolverCache implements ResolverCacheInterface
      */
     public function classExists($className)
     {
-        if ($this->getUnresolvableCollection()->has($className)) {
+        if (array_key_exists($className, $this->getUnresolvableCollection())) {
             return false;
         }
 
@@ -78,7 +73,8 @@ class ResolverCache implements ResolverCacheInterface
      */
     protected function markAsUnresolvable($className)
     {
-        $this->getUnresolvableCollection()->set($className, true);
+        $this->getUnresolvableCollection();
+        static::$unresolvableCollection[$className] = true;
 
         $this->markAsModified();
     }
@@ -93,7 +89,7 @@ class ResolverCache implements ResolverCacheInterface
         }
 
         $this->storage->persist(
-            $this->getUnresolvableCollection()->toArray(),
+            $this->getUnresolvableCollection(),
         );
     }
 
